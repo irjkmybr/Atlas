@@ -29,6 +29,20 @@ jobs:
           for archive in atlas-site-source.zip atlas-site-assets-*.zip; do
             unzip -oq "$archive" -d .site
           done
+      - name: Adapt project-site paths
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path('.site/atlas-site-github/dist')
+          for path in root.rglob('*'):
+              if not path.is_file() or path.suffix.lower() not in {'.html', '.css', '.js', '.svg'}:
+                  continue
+              text = path.read_text(encoding='utf-8')
+              text = re.sub(r'([\"\'`])/(?!/|Atlas/)', r'\1/Atlas/', text)
+              text = re.sub(r'url\((\s*[\"\']?)/(?!/|Atlas/)', r'url(\1/Atlas/', text)
+              path.write_text(text, encoding='utf-8')
+          PY
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload site files
